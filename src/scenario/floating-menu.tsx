@@ -9,6 +9,7 @@ import {
   LOAD,
   MARKET,
   PENDING,
+  PROTOTIPO,
   setScenario,
   useScenario,
   type BooleanKey,
@@ -177,10 +178,22 @@ function Section({ children }: { children: ReactNode }) {
 }
 
 const NOT_READY_HINT = "Solo aplica con carga «Listo»";
+const ON_DETAIL_HINT = "Solo aplica en el home";
+
+const PROTOTIPO_OPTIONS = [
+  { value: PROTOTIPO.CONTROL, label: "Control" },
+  { value: PROTOTIPO.TEST_A, label: "Test A" },
+  { value: PROTOTIPO.TEST_B, label: "Test B" },
+];
+
+// En el detalle de portafolio solo aplican el modo oculto y el tema oscuro.
+const DETAIL_TOGGLES = new Set<string>(["dark", "hidden"]);
 
 export function FloatingMenu() {
   const state = useScenario((s) => s);
-  const notReady = state.load !== LOAD.READY;
+  const onDetail = state.portafolio !== null;
+  const notReady = state.load !== LOAD.READY || onDetail;
+  const notReadyHint = onDetail ? ON_DETAIL_HINT : NOT_READY_HINT;
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<Position>(() => clamp(readPosition()));
   const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
@@ -251,101 +264,15 @@ export function FloatingMenu() {
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold">Escenario</span>
-            <button
-              type="button"
-              className="text-[12px] text-zinc-500 underline-offset-2 hover:underline"
-              onClick={() => {
-                clearDismissedBanners();
-                setScenario(() => DEFAULT_SCENARIO);
-              }}
-            >
-              Restablecer
-            </button>
           </div>
-          <Segmented label="Carga" value={state.load} options={LOAD_OPTIONS} onChange={(load) => update({ load })} />
-          <Section>
-            <Segmented
-              label="Orden de productos"
-              value={state.order}
-              options={ORDER_OPTIONS}
-              onChange={(order) => update({ order })}
-              disabled={notReady}
-              hint={notReady ? NOT_READY_HINT : undefined}
-            />
-          </Section>
-          <Section>
-            <Segmented
-              label="Mercado"
-              value={state.market}
-              options={MARKET_OPTIONS}
-              onChange={(market) => update({ market })}
-              disabled={notReady}
-              hint={notReady ? NOT_READY_HINT : undefined}
-            />
-          </Section>
-          <Section>
-            <Segmented
-              label="Depósitos por distribuir"
-              value={state.pending}
-              options={PENDING_OPTIONS}
-              onChange={(pending) => update({ pending })}
-              disabled={notReady}
-              hint={notReady ? NOT_READY_HINT : undefined}
-            />
-          </Section>
-          <Section>
-            <p className="mb-1.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase">Banners</p>
-            <div className="flex flex-col gap-0.5">
-              {BANNER_TOGGLES.map((toggle) => (
-                <div key={toggle.key} className="flex flex-col">
-                  <Toggle
-                    label={toggle.label}
-                    hint={notReady ? NOT_READY_HINT : toggle.hint}
-                    checked={state[toggle.key]}
-                    disabled={notReady}
-                    onChange={() => {
-                      clearDismissedBanners();
-                      update({ [toggle.key]: !state[toggle.key] });
-                    }}
-                  />
-                  {toggle.key === "alert" ? (
-                    <div className="pb-2 pl-2.5">
-                      <Segmented
-                        label="Tono del alert"
-                        value={state.alertTone}
-                        options={ALERT_TONE_OPTIONS}
-                        onChange={(alertTone) => {
-                          clearDismissedBanners();
-                          update({ alertTone });
-                        }}
-                        disabled={notReady || !state.alert}
-                        hint={!state.alert ? "Activa alert para elegir el tono" : undefined}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </Section>
-          <Section>
-            <div className="flex flex-col gap-0.5">
-              {TOGGLES.map((toggle) => {
-                const disabled = notReady && toggle.key !== "dark";
-                return (
-                  <Toggle
-                    key={toggle.key}
-                    label={toggle.label}
-                    hint={disabled ? NOT_READY_HINT : toggle.hint}
-                    checked={state[toggle.key]}
-                    disabled={disabled}
-                    onChange={() => update({ [toggle.key]: !state[toggle.key] })}
-                  />
-                );
-              })}
-            </div>
-          </Section>
+          <Segmented
+            label="Prototipo"
+            value={state.prototipo}
+            options={PROTOTIPO_OPTIONS}
+            onChange={(prototipo) => update({ prototipo })}
+          />
           <p className="text-[11px] leading-snug text-zinc-500">
-            La combinación queda en la URL: puedes copiarla y compartirla. Arrastra el botón para moverlo.
+            El prototipo queda en la URL. Arrastra el botón para moverlo.
           </p>
         </div>
       ) : null}

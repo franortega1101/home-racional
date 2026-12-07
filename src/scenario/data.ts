@@ -7,7 +7,8 @@ import type { FavoriteCard } from "@racional/api/favorites";
 import type { ChartPoint, InvestmentSummary, ViewSummary } from "@racional/api/investments";
 import type { LegalAgreementsUpdate } from "@/api/legal-agreements-update/domain/types";
 import type { RecentMovement } from "@racional/api/movements";
-import type { PortfolioChart, PortfolioSummary } from "@racional/api/portfolios";
+import type { MarketQuote } from "@racional/api/market";
+import type { PortfolioChart, PortfolioDetail, PortfolioSummary, PortfolioTips } from "@racional/api/portfolios";
 import type { Position } from "@racional/api/stocks-positions";
 import type { UserSettings } from "@/api/user/domain/types";
 import type { UserFeatures } from "@racional/api/user-features";
@@ -239,15 +240,209 @@ export function investmentSummaryFor(state: ScenarioState): InvestmentSummary {
   };
 }
 
-export function portfolioChartFor(portfolioId: string): PortfolioChart {
+const PORTFOLIO_PERIOD_DAYS: Record<string, number> = { "1S": 7, MTD: 7, "1M": 30, YTD: 340, "1A": 365 };
+
+function projectionFor(portfolio: PortfolioSeed): PortfolioChart {
+  const monthly = 100_000;
+  const data = [];
+  const pessimistic = [];
+  const optimistic = [];
+  for (let month = 0; month <= 120; month += 3) {
+    const contributions = portfolio.total + monthly * month;
+    const rate = (r: number) => contributions * Math.pow(1 + r / 12, month * 0.55);
+    const timestamp = new Date(TODAY + month * 30 * DAY_MS).toISOString();
+    data.push({ timestamp, value: rate(0.07), contributions, isProjected: true });
+    pessimistic.push({ timestamp, value: rate(0.03), isProjected: true });
+    optimistic.push({ timestamp, value: rate(0.11), isProjected: true });
+  }
+  return { data, scenarios: { pessimistic, optimistic } };
+}
+
+export function portfolioChartFor(portfolioId: string, period = "1M"): PortfolioChart {
   const index = PORTFOLIOS.findIndex((portfolio) => portfolio.id === portfolioId);
   const portfolio = PORTFOLIOS[index];
   if (!portfolio) return { data: [] };
+  if (period === "Futuro") return projectionFor(portfolio);
+  const toPoint = (point: { timestamp: number; value: number; contributions: number }) => ({
+    timestamp: new Date(point.timestamp).toISOString(),
+    value: point.value,
+    contributions: point.contributions,
+  });
+  if (period === "1D") {
+    return { data: intraday(portfolio.total, (portfolio.total * portfolio.dayPercent) / (100 + portfolio.dayPercent)).map(toPoint) };
+  }
+  const days = PORTFOLIO_PERIOD_DAYS[period];
+  const from = days === undefined ? -Infinity : TODAY - days * DAY_MS;
+  return { data: history(portfolio.total, portfolio.input, index + 4).filter((point) => point.timestamp >= from).map(toPoint) };
+}
+
+// --- Detalle de portafolio ---
+
+// racional-bff-api services/asset-benefits/benefits.constants.ts → BENEFIT_CONTENT.art107
+const BENEFIT_107_LIR = {
+  iconUrl: "https://storage.googleapis.com/racional-images/benefits/107-lir.png",
+  text: "Solo pagas 10% de impuesto sobre tus ganancias al vender con el 107 LIR.",
+  url: "https://ayuda.racional.cl/es/articles/5884283-es-verdad-que-con-el-107-lir-solo-pago-10-en-impuestos-por-ganancias-de-capital",
+};
+
+interface EtfHolding {
+  assetId: string;
+  assetName?: string;
+  target: number;
+  price: number;
+  dayPercent: number;
+  art107?: boolean;
+}
+
+// Nombres reales: web/apps/frontend/src/modules/legacy-links/constants/legacy-deep-links.ts.
+// Precios por cuota y composición: inventados. Caja mínima 0,5 % (CASH_MINIMUM_PERCENTAGE del BFF).
+const ETF = {
+  CFIETFGE: { assetId: "CFIETFGE", assetName: "ETF Acciones Globales de Singular", price: 1_842, dayPercent: 0.38 },
+  CFMDIVO: { assetId: "CFMDIVO", assetName: "ETF Acciones Nacionales con Dividendos de Itaú", price: 1_215, dayPercent: 0.22, art107: true },
+  CFIETFCC: { assetId: "CFIETFCC", assetName: "ETF Bonos Nacionales de Singular", price: 1_068, dayPercent: 0.04 },
+  CFISP500: { assetId: "CFISP500", assetName: "ETF Acciones S&P 500 Singular", price: 2_390, dayPercent: 0.51 },
+  CFMITNIPSA: { assetId: "CFMITNIPSA", assetName: "ETF Acciones Nacionales Large Cap de Itaú", price: 2_075, dayPercent: 0.29 },
+  CFIETFCD: { assetId: "CFIETFCD", assetName: "ETF Corta Duración de Singular", price: 1_003, dayPercent: 0.02 },
+};
+// Logos de los ETFs chilenos: bucket de racional-images (todos existen, verificados).
+const etfIcon = (assetId: string) => `https://storage.googleapis.com/racional-images/assets/${assetId}.png`;
+
+const CASH: EtfHolding = { assetId: "CASH", target: 0.5, price: 1, dayPercent: 0 };
+
+const PORTFOLIO_HOLDINGS: Record<string, EtfHolding[]> = {
+  "portafolio-vivienda": [
+    { ...ETF.CFIETFGE, target: 55 },
+    { ...ETF.CFMDIVO, target: 25 },
+    { ...ETF.CFIETFCC, target: 19.5 },
+    CASH,
+  ],
+  "portafolio-retiro": [
+    { ...ETF.CFISP500, target: 50 },
+    { ...ETF.CFIETFGE, target: 30 },
+    { ...ETF.CFMITNIPSA, target: 19.5 },
+    CASH,
+  ],
+  "portafolio-emergencia": [
+    { ...ETF.CFIETFCD, target: 70 },
+    { ...ETF.CFIETFCC, target: 29.5 },
+    CASH,
+  ],
+};
+
+// Cantidad de activos (sin caja) de un portafolio, a partir de la composición.
+export function assetCountFor(portfolioId: string): number {
+  return (PORTFOLIO_HOLDINGS[portfolioId] ?? []).filter((holding) => holding.assetId !== "CASH").length;
+}
+
+const signedClp = (amount: number) => `${amount >= 0 ? "+" : "-"}${clp(Math.abs(amount))}`;
+
+export function portfolioDetailFor(portfolioId: string): PortfolioDetail {
+  const portfolio = PORTFOLIOS.find((p) => p.id === portfolioId) ?? PORTFOLIOS[0];
+  const holdings = PORTFOLIO_HOLDINGS[portfolio.id];
+  const profit = portfolio.total - portfolio.input;
+  const day = (portfolio.total * portfolio.dayPercent) / (100 + portfolio.dayPercent);
+  const period = (pct: number) => ({ pct, amount: signedClp((portfolio.total * pct) / 100) });
+  const week = period(0.9);
+  const mtd = period(1.4);
+  const month = period(2.1);
+  const ytd = period(7.8);
+  const year = period(8.6);
+  const invested = holdings.filter((h) => h.assetId !== "CASH").length;
+  const composition = holdings.map((holding, index) => {
+    const drift = holding.assetId === "CASH" || invested < 2 ? 0 : index === 0 ? 1.2 : -1.2 / (invested - 1);
+    const percentage = holding.target + drift;
+    const amount = (portfolio.total * percentage) / 100;
+    return {
+      assetId: holding.assetId,
+      assetName: holding.assetName,
+      displayIcon: holding.assetId === "CASH" ? undefined : etfIcon(holding.assetId),
+      amount,
+      amountFormatted: clp(amount),
+      amountOfShares: holding.assetId === "CASH" ? 0 : amount / holding.price,
+      sharePrice: holding.price,
+      sharePriceFormatted: clp(holding.price),
+      percentage,
+    };
+  });
   return {
-    data: history(portfolio.total, portfolio.input, index + 4)
-      .filter((point) => point.timestamp >= TODAY - 30 * DAY_MS)
-      .map((point) => ({ timestamp: new Date(point.timestamp).toISOString(), value: point.value, contributions: point.contributions })),
-  };
+    id: portfolio.id,
+    portfolioName: portfolio.portfolioName,
+    investmentObjective: portfolio.investmentObjective,
+    totalAmount: portfolio.total,
+    totalAmountFormatted: clp(portfolio.total),
+    profitAmount: profit,
+    profitAmountFormatted: signedClp(profit),
+    profitPercentage: (profit / portfolio.input) * 100,
+    dailyProfitAmount: day,
+    dailyProfitAmountFormatted: signedClp(day),
+    dailyProfitPercentage: portfolio.dayPercent,
+    accumulatedInputAmount: portfolio.input,
+    accumulatedInputAmountFormatted: clp(portfolio.input),
+    weekProfitPercentage: week.pct,
+    weekProfitAmountFormatted: week.amount,
+    mtdProfitPercentage: mtd.pct,
+    mtdProfitAmountFormatted: mtd.amount,
+    monthProfitPercentage: month.pct,
+    monthProfitAmountFormatted: month.amount,
+    ytdProfitPercentage: ytd.pct,
+    ytdProfitAmountFormatted: ytd.amount,
+    yearProfitPercentage: year.pct,
+    yearProfitAmountFormatted: year.amount,
+    composition,
+    strategicPortfolioComposition: {
+      portfolio: holdings.map((holding) => ({
+        assetId: holding.assetId,
+        assetName: holding.assetName,
+        displayIcon: holding.assetId === "CASH" ? undefined : etfIcon(holding.assetId),
+        percentage: holding.target,
+        benefits: holding.art107 ? [{ id: "art107", label: "107 LIR" }] : undefined,
+      })),
+    },
+    benefits: holdings.some((holding) => holding.art107) ? [BENEFIT_107_LIR] : [],
+    canArchive: true,
+    canDelete: false,
+    createdAtYear: 2025,
+    ...(portfolio.goalProgress !== undefined
+      ? {
+          goalAmount: Math.round(portfolio.total / (portfolio.goalProgress / 100)),
+          goalAmountFormatted: clp(portfolio.total / (portfolio.goalProgress / 100)),
+          goalProgress: portfolio.goalProgress,
+          goalYear: 2036,
+        }
+      : {}),
+  } as PortfolioDetail;
+}
+
+// Los tips vienen de Firestore (no están en el código): placeholder igual que en el prototipo del detalle.
+export function tipsFor(): PortfolioTips {
+  return {
+    tips: [1, 2, 3].map((n) => ({
+      id: `tip-${n}`,
+      title: `[Tip ${n} · contenido de Firestore, no verificado]`,
+      subtitle: "[no verificado]",
+      icon: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><rect width='32' height='32' rx='8' fill='%23d4d4d8'/></svg>",
+      displayOrder: n,
+    })),
+  } as PortfolioTips;
+}
+
+export function quotesFor(portfolioId: string): Map<string, MarketQuote> {
+  const holdings = (PORTFOLIO_HOLDINGS[portfolioId] ?? []).filter((holding) => holding.assetId !== "CASH");
+  return new Map(
+    holdings.map((holding) => [
+      `${holding.assetId}.CL`,
+      {
+        ticker: `${holding.assetId}.CL`,
+        name: holding.assetName ?? holding.assetId,
+        type: "stock",
+        currency: "CLP",
+        iconUrl: null,
+        ytdPercent: null,
+        price: holding.price,
+        dayPercent: holding.dayPercent,
+      } as unknown as MarketQuote,
+    ]),
+  );
 }
 
 // --- Billetera ---

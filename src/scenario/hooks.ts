@@ -30,7 +30,8 @@ const idle = () => {};
 // Mutaciones: no hacen nada en el prototipo.
 export function mockMutation() {
   return {
-    mutate: (_input?: unknown, options?: { onSuccess?: () => void; onError?: () => void }) => options?.onSuccess?.(),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    mutate: (_input?: unknown, options?: { onSuccess?: (result: any) => void; onError?: (error: Error) => void }) => options?.onSuccess?.(undefined),
     mutateAsync: () => Promise.resolve(),
     isPending: false,
     isSuccess: false,

@@ -12,8 +12,9 @@ import {
 import { HomeError } from "@/modules/home/components/home-error";
 import { HomeSkeleton } from "@/modules/home/components/home-skeleton";
 import { InvestedHome } from "@/modules/home/states/invested/invested-home";
+import { PortfolioDetailView } from "@/modules/portfolios/detail/portfolio-detail-view";
 import { FloatingMenu } from "@/scenario/floating-menu";
-import { useScenario } from "@/scenario/store";
+import { goToPortfolio, useScenario } from "@/scenario/store";
 
 // Ítems de navegación de racional web: modules/navigation/constants/nav-items.ts
 // (sin "Poder de compra" ni "Mind", que dependen de feature flags).
@@ -82,7 +83,11 @@ function AppSidebar() {
                 <a
                   href="#"
                   data-status={"active" in item ? "active" : undefined}
-                  onClick={(event) => event.preventDefault()}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    // Como en racional web: "Inicio" lleva a /home.
+                    if (item.label === "Inicio") goToPortfolio(null);
+                  }}
                 />
               }
             >
@@ -110,7 +115,7 @@ export function App() {
   }, [state.dark]);
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen>
       <Layout>
         <Layout.Header>
           <AppHeader />
@@ -119,9 +124,13 @@ export function App() {
           <Layout.Sidebar>
             <AppSidebar />
           </Layout.Sidebar>
-          <QueryBoundary key={state.load} fallback={<HomeSkeleton />} errorFallback={HomeError}>
-            <InvestedHome />
-          </QueryBoundary>
+          {state.portafolio ? (
+            <PortfolioDetailView portfolioId={state.portafolio} created={undefined} />
+          ) : (
+            <QueryBoundary key={state.load} fallback={<HomeSkeleton />} errorFallback={HomeError}>
+              <InvestedHome />
+            </QueryBoundary>
+          )}
         </Layout.Body>
       </Layout>
       <FloatingMenu />

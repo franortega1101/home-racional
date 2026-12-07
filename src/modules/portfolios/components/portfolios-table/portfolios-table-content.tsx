@@ -10,10 +10,19 @@ import { usePortfoliosTable } from "@/modules/portfolios/hooks/use-portfolios-ta
 import { togglePortfolioSort } from "@/modules/portfolios/store/portfolio-sort.store";
 import { TableExpandToggle } from "@/modules/stocks/components/stocks-table/table-expand-toggle";
 import { ariaSortFor, SortableHeader } from "@/modules/table-sort/components/sortable-header";
+import { PortfolioExpandableRows } from "./portfolio-expandable-rows";
 import { PortfolioTableRow } from "./portfolio-table-row";
 import { PortfoliosEmptyState } from "./portfolios-empty-state";
 
-export function PortfoliosTableContent({ cardRef }: { cardRef: RefObject<HTMLElement | null> }) {
+export function PortfoliosTableContent({
+  cardRef,
+  expandable = false,
+}: {
+  cardRef: RefObject<HTMLElement | null>;
+  // Prototipo Test B: cada fila se expande con los activos del portafolio.
+  expandable?: boolean;
+}) {
+  const Row = expandable ? PortfolioExpandableRows : PortfolioTableRow;
   const {
     visible,
     extra,
@@ -62,7 +71,7 @@ export function PortfoliosTableContent({ cardRef }: { cardRef: RefObject<HTMLEle
         </Table.Head>
         <Table.Body>
           {visible.map((portfolio) => (
-            <PortfolioTableRow
+            <Row
               key={portfolio.id}
               portfolio={portfolio}
               onOpen={() => goToPortfolio(portfolio.id)}
@@ -75,7 +84,7 @@ export function PortfoliosTableContent({ cardRef }: { cardRef: RefObject<HTMLEle
           <Table columns={PORTFOLIOS_TABLE_COLUMNS} mobileColumns={PORTFOLIOS_MOBILE_COLUMNS} spacing="comfortable">
             <Table.Body>
               {extra.map((portfolio, index) => (
-                <PortfolioTableRow
+                <Row
                   key={portfolio.id}
                   portfolio={portfolio}
                   revealIndex={index}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PortfolioSummary } from "@racional/api/portfolios";
 import { Currency, formatCurrency, GrowthBadge, Table, Text } from "@racional/ui";
 import { formatPercent } from "@/lib/format";
@@ -11,9 +12,11 @@ interface PortfolioTableRowProps {
   portfolio: PortfolioSummary;
   revealIndex?: number;
   onOpen: () => void;
+  // Prototipo Test B: control antes del avatar (chevron para expandir).
+  leading?: ReactNode;
 }
 
-export function PortfolioTableRow({ portfolio, revealIndex, onOpen }: PortfolioTableRowProps) {
+export function PortfolioTableRow({ portfolio, revealIndex, onOpen, leading }: PortfolioTableRowProps) {
   const hidden = useBalanceHidden();
   const isPositive = portfolio.profitPercentage >= 0;
   const isEmpty = portfolio.totalAmount === 0 && portfolio.profitAmount === 0;
@@ -27,6 +30,7 @@ export function PortfolioTableRow({ portfolio, revealIndex, onOpen }: PortfolioT
     <Table.Row interaction="clickable" revealIndex={revealIndex} onClick={onOpen}>
       <Table.Cell>
         <div className="flex min-w-0 items-center gap-3.5">
+          {leading}
           <PortfolioAvatar portfolio={portfolio} />
           <Text as="span" size="small" overflow="truncate">
             {portfolio.portfolioName ?? PORTFOLIOS_COPY.fallbackName}

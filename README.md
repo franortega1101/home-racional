@@ -28,6 +28,18 @@ Abre el menú hamburguesa flotante (puedes arrastrarlo) y combina:
 Si la carga no está en «Listo», el resto de las opciones queda deshabilitado con un aviso.
 La combinación queda en la URL (`#carga=…&orden=…`), así que se puede copiar y compartir el link.
 
+## Prototipos (Control / Test A / Test B)
+
+Selector «Prototipo» al inicio del menú flotante; queda en la URL (`#prototipo=test-a`) y en el título de la pestaña.
+
+| Prototipo | Sección de portafolios del home |
+|---|---|
+| Control | El home real (tabla de `PortfoliosTable`). |
+| Test A | Cards (wireframe baja fidelidad): `PortfolioAvatar`, nombre, «N activos», monto, «+CLP X · +Y %» y sparkline. «N activos» es copy del wireframe, **no existe en el código** [provisional]; N sale de la composición real. |
+| Test B | Igual al control, con chevron por fila que despliega los activos del portafolio con sus logos (columnas de `POSITIONS_TABLE_COPY`: «Nombre y Ticker», «Distribución», «Valor inversión»). El chevron solo expande; el resto de la fila va al detalle. |
+
+Los tres llevan al mismo detalle real del portafolio (`PortfolioDetailView`), simulado por portafolio (Vivienda, Retiro, Fondo de emergencia). En el detalle solo aplican modo oculto y tema oscuro; lo demás queda deshabilitado con hint. Volver: botón «atrás» del navegador o «Inicio» del sidebar. Los tips del detalle son placeholder `[no verificado]`; los hooks no alcanzables (detalle de movimiento, cancelar orden, traspaso) son stubs.
+
 ## Correr local
 
 ```bash

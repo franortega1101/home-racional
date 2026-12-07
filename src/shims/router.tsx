@@ -1,5 +1,6 @@
 // Reemplazo mínimo de @tanstack/react-router: el prototipo no navega a otras pantallas.
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { goToPortfolio } from "@/scenario/store";
 
 type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   to?: string;
@@ -36,8 +37,14 @@ interface NavigateOptions {
   state?: any;
 }
 
+// Solo /portfolios/$portfolioId y /home navegan; cualquier otra ruta no hace nada (nada más es cliqueable).
 export function useNavigate() {
-  return (_options?: NavigateOptions) => Promise.resolve();
+  return (options?: NavigateOptions) => {
+    const to = options?.to ?? "";
+    if (to === "/portfolios/$portfolioId") goToPortfolio(options?.params?.portfolioId ?? null);
+    else if (to === "/home") goToPortfolio(null);
+    return Promise.resolve();
+  };
 }
 
 export function useHydrated(): boolean {
@@ -75,4 +82,8 @@ export type AnyRouter = unknown;
 
 export function ClientOnly({ children }: { children: ReactNode; fallback?: ReactNode }) {
   return <>{children}</>;
+}
+
+export function Outlet() {
+  return null;
 }

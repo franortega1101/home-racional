@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 export interface QueryClient {
   invalidateQueries(options?: unknown): Promise<void>;
   fetchQuery<T>(options: { queryFn?: () => T | Promise<T>; [key: string]: unknown }): Promise<T>;
+  removeQueries(options?: unknown): void;
 }
 
 const client: QueryClient = {
   invalidateQueries: () => Promise.resolve(),
   fetchQuery: (options) =>
     options.queryFn ? Promise.resolve(options.queryFn()) : Promise.reject(new Error("sin datos")),
+  removeQueries: () => {},
 };
 
 export function useQueryClient(): QueryClient {

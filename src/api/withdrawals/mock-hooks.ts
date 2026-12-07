@@ -8,3 +8,15 @@ export function useWithdrawalErrorStatus() {
 export function useDismissWithdrawalError() {
   return mockMutation();
 }
+
+export function usePortfolioAvailability(_portfolioId: string) {
+  return {
+    data: {
+      availableForWithdrawal: 0,
+      availableForWithdrawalFormatted: "$0",
+      availableCashExcess: 0,
+      availableCashExcessFormatted: "$0",
+      perAsset: [],
+    },
+  };
+}

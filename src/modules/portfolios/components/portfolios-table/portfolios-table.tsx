@@ -4,6 +4,8 @@ import { QueryBoundary } from "@/lib/query-boundary";
 import { PORTFOLIOS_COPY } from "@/modules/portfolios/constants/portfolios";
 import { useCreatePortfolioNavigation } from "@/modules/portfolios/hooks/use-create-portfolio-navigation";
 import { usePortfoliosDepositEntry } from "@/modules/portfolios/hooks/use-portfolios-deposit-entry";
+import { PROTOTIPO, useScenario } from "@/scenario/store";
+import { PortfoliosCards } from "./portfolios-cards";
 import { PortfoliosTableContent } from "./portfolios-table-content";
 import { PortfoliosTableError } from "./portfolios-table-error";
 import { PortfoliosTableSkeleton } from "./portfolios-table-skeleton";
@@ -12,6 +14,7 @@ export function PortfoliosTable() {
   const goToCreate = useCreatePortfolioNavigation({ entryPoint: "home_portfolios" });
   const goToDeposit = usePortfoliosDepositEntry();
   const cardRef = useRef<HTMLElement>(null);
+  const prototipo = useScenario((state) => state.prototipo);
 
   return (
     <Card ref={cardRef}>
@@ -36,7 +39,11 @@ export function PortfoliosTable() {
         fallback={<PortfoliosTableSkeleton />}
         errorFallback={PortfoliosTableError}
       >
-        <PortfoliosTableContent cardRef={cardRef} />
+        {prototipo === PROTOTIPO.TEST_A ? (
+          <PortfoliosCards />
+        ) : (
+          <PortfoliosTableContent cardRef={cardRef} expandable={prototipo === PROTOTIPO.TEST_B} />
+        )}
       </QueryBoundary>
     </Card>
   );
