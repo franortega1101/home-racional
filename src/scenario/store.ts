@@ -107,7 +107,8 @@ function readHash(): ScenarioState {
   if (typeof window === "undefined") return DEFAULT_SCENARIO;
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const state: ScenarioState = { ...DEFAULT_SCENARIO };
-  state.prototipo = pick(params.get("prototipo"), PROTOTIPO) ?? null;
+  // Cada versión es su propia página (`/control/`, `/test-a/`, `/test-b/`); la raíz es el menú.
+  state.prototipo = pick(document.documentElement.dataset.prototipo ?? null, PROTOTIPO) ?? null;
   state.portafolio = params.get("portafolio") || null;
   state.load = pick(params.get("carga"), LOAD) ?? state.load;
   state.order = pick(params.get("orden"), HOME_PRODUCT_ORDER) ?? state.order;
@@ -126,10 +127,9 @@ function readHash(): ScenarioState {
 let pushNext = false;
 
 function writeHash(state: ScenarioState): void {
-  // Solo lo que identifica la pantalla: prototipo y, en el detalle, el portafolio.
+  // Solo el portafolio del detalle (el prototipo lo da la página).
   const params = new URLSearchParams();
-  if (state.prototipo) params.set("prototipo", state.prototipo);
-  if (state.prototipo && state.portafolio) params.set("portafolio", state.portafolio);
+  if (state.portafolio) params.set("portafolio", state.portafolio);
   const url = params.size > 0 ? `#${params.toString()}` : window.location.pathname + window.location.search;
   if (pushNext) window.history.pushState(null, "", url);
   else window.history.replaceState(null, "", url);
@@ -159,9 +159,7 @@ export function goToPortfolio(portafolio: string | null): void {
   window.scrollTo(0, 0);
 }
 
-// Desde el menú: abre el home del prototipo elegido (el botón "atrás" vuelve al menú).
+// Desde el menú: cambio de página real a la versión elegida.
 export function goToPrototipo(prototipo: Prototipo): void {
-  pushNext = true;
-  scenarioStore.setState((state) => ({ ...state, prototipo, portafolio: null }));
-  window.scrollTo(0, 0);
+  window.location.assign(new URL(`${prototipo}/`, window.location.href).toString());
 }

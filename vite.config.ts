@@ -2,15 +2,16 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { viteSingleFile } from "vite-plugin-singlefile";
 
 const src = (path: string) => fileURLToPath(new URL(`./src/${path}`, import.meta.url));
 
-// mode "single": genera dist-single/index.html con todo adentro (JS, CSS y fuentes),
-// para abrirlo directo en el navegador sin servidor.
-export default defineConfig(({ mode }) => ({
+// Sitio de varias páginas: menú en la raíz y, por versión, su inicio y su pantalla final (`<versión>/listo/`),
+// que Useberry necesita como links reales sin `#`.
+const page = (path: string) => fileURLToPath(new URL(`./${path}`, import.meta.url));
+
+export default defineConfig({
   base: "./",
-  plugins: [tailwindcss(), react(), ...(mode === "single" ? [viteSingleFile()] : [])],
+  plugins: [tailwindcss(), react()],
   resolve: {
     alias: [
       { find: /^@racional\/api\/(.*)$/, replacement: src("api/$1/index.ts") },
@@ -27,7 +28,17 @@ export default defineConfig(({ mode }) => ({
     ],
   },
   build: {
-    outDir: mode === "single" ? "dist-single" : "dist",
-    assetsInlineLimit: mode === "single" ? 100_000_000 : 4096,
+    outDir: "dist",
+    rollupOptions: {
+      input: {
+        menu: page("index.html"),
+        control: page("control/index.html"),
+        "control-listo": page("control/listo/index.html"),
+        "test-a": page("test-a/index.html"),
+        "test-a-listo": page("test-a/listo/index.html"),
+        "test-b": page("test-b/index.html"),
+        "test-b-listo": page("test-b/listo/index.html"),
+      },
+    },
   },
-}));
+});

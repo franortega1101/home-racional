@@ -10,11 +10,19 @@ Lo único nuevo es la capa de datos simulados y el menú de prototipos.
 
 ## Flujo (para Useberry)
 
-Un solo archivo con tres prototipos. La primera pantalla es un menú con «Home - Control», «Home - Test A» y «Home - Test B»; no hay menú flotante después. Cada opción abre el home del prototipo (`#prototipo=control|test-a|test-b`).
+Sitio de varias páginas, cada versión con su inicio y su pantalla final como links reales (sin `#`, con `/` al final):
 
-Cada pantalla tiene un nombre distintivo (título de la pestaña): «Menú de prototipos», «Home - Control/Test A/Test B», «Detalle de portafolio - Vivienda/Retiro/Fondo de emergencia» y «Completado».
+| Versión | Inicio | Término |
+|---|---|---|
+| Control | `control/` | `control/listo/` |
+| Test A | `test-a/` | `test-a/listo/` |
+| Test B | `test-b/` | `test-b/listo/` |
 
-Misiones: al abrir el detalle de un portafolio (los tres prototipos) pasan 2 s y se redirige a `completado.html`, el mismo link para todos. En Test B, desplegar los activos redirige a 1 s, sin pasar por el detalle. `completado.html` tiene un botón «Volver» casi invisible abajo a la derecha, solo para quien arma el test.
+La raíz (`/`) es un menú con las tres opciones, solo para quien arma el test; dentro de cada versión no hay menú.
+
+Cada pantalla tiene su propio `<title>`: «Menú de prototipos», «Home - Control/Test A/Test B», «Detalle de portafolio - Vivienda/Retiro/Fondo de emergencia» y «Completado - Control/Test A/Test B». Todas las páginas cargan el script de Useberry.
+
+Misión: al abrir el detalle de un portafolio pasan 2 s y hay un cambio de página real a `listo/` de esa versión. En Test B, desplegar los activos va a `listo/` a 1 s, sin pasar por el detalle. Cada `listo/` tiene un botón «Volver» casi invisible abajo a la derecha, solo para quien arma el test.
 
 ## Prototipos (Control / Test A / Test B)
 
@@ -33,13 +41,8 @@ npm install
 npm run dev
 ```
 
-## Archivo único (sin servidor)
-
-```bash
-npm run build:single
-```
-
-Genera `dist-single/index.html` con todo adentro (JS, CSS, fuentes e imágenes).
+Con el servidor corriendo: `http://localhost:5173/control/`, `/test-a/`, `/test-b/` (el menú está en la raíz).
+El sitio ya no es un archivo único: las pantallas finales son páginas aparte, así que se ve con `npm run dev` o `npm run preview`.
 
 ## Publicar en GitHub Pages
 

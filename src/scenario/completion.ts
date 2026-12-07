@@ -1,6 +1,5 @@
-// Misión de Useberry: al llegar a ciertos lugares, tras unos segundos, se redirige a la pantalla de
-// completitud (public/completado.html), que es el mismo link para los tres prototipos.
-import { scenarioStore } from "./store";
+// Misión de Useberry: al llegar a ciertos lugares, tras unos segundos, hay un cambio de página real a la
+// pantalla final de la versión (`<versión>/listo/`). Useberry no reconoce como término un link con `#`.
 
 export const COMPLETION = {
   DETAIL: { delayMs: 2000 },
@@ -11,12 +10,7 @@ type Completion = (typeof COMPLETION)[keyof typeof COMPLETION];
 
 export function scheduleCompletion({ delayMs }: Completion): () => void {
   const timer = window.setTimeout(() => {
-    try {
-      window.sessionStorage.setItem("completado.clave", scenarioStore.state.prototipo ?? "");
-    } catch {
-      // Sin storage: el botón de volver irá a Control.
-    }
-    window.location.assign(new URL("completado.html", window.location.href).toString());
+    window.location.assign(new URL("listo/", window.location.href.split("#")[0]).toString());
   }, delayMs);
   return () => window.clearTimeout(timer);
 }
