@@ -1,6 +1,7 @@
 // Prototipo Test A: la sección de portafolios como cards (wireframe de baja fidelidad).
 // Piezas reales del control: PortfolioAvatar, GrowthBadge, PortfolioSparkline, formatCurrency.
 // "N activos" es copy del wireframe (no existe en el código): [provisional], N sale de la composición real.
+import { useEffect, useRef, useState } from "react";
 import { usePortfolios, type PortfolioSummary } from "@racional/api/portfolios";
 import { Currency, formatCurrency, GrowthBadge, Text } from "@racional/ui";
 import { formatPercent } from "@/lib/format";
@@ -12,6 +13,27 @@ import { usePortfoliosTable } from "@/modules/portfolios/hooks/use-portfolios-ta
 import { assetCountFor } from "@/scenario/data";
 import { PortfolioSparkline } from "./portfolio-sparkline";
 import { PortfoliosEmptyState } from "./portfolios-empty-state";
+
+// El sparkline tiene ancho fijo: se ajusta al ancho de la card para que no se salga en pantallas más angostas.
+function FullWidthSparkline({ portfolioId }: { portfolioId: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setWidth(Math.floor(element.clientWidth)));
+    observer.observe(element);
+    setWidth(Math.floor(element.clientWidth));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="w-full">
+      {width > 0 ? <PortfolioSparkline portfolioId={portfolioId} width={width} height={64} /> : <div style={{ height: 64 }} />}
+    </div>
+  );
+}
 
 function assetsLabel(count: number): string {
   return `${count} ${count === 1 ? "activo" : "activos"}`;
@@ -64,7 +86,7 @@ function PortfolioCard({ portfolio, onOpen }: { portfolio: PortfolioSummary; onO
           />
         </div>
       </div>
-      <PortfolioSparkline portfolioId={portfolio.id} width={260} height={64} />
+      <FullWidthSparkline portfolioId={portfolio.id} />
     </div>
   );
 }
