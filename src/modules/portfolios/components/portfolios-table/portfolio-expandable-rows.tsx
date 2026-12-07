@@ -1,6 +1,6 @@
 // Prototipo Test B: la fila del control, expandible. El chevron despliega los activos del portafolio
 // (con logos); cualquier otro lugar de la fila lleva al detalle, igual que en el control.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PortfolioSummary } from "@racional/api/portfolios";
 import { usePortfolioDetail } from "@racional/api/portfolios";
 import { IconButton, Table, Text } from "@racional/ui";
@@ -13,6 +13,7 @@ import { CASH_ASSET_ID } from "@/modules/portfolios/constants/portfolios";
 import { POSITIONS_TABLE_COPY } from "@/modules/portfolios/detail/constants/portfolio-detail";
 import { positionsTableRowsFor } from "@/modules/portfolios/detail/utils/positions-table";
 import { assetDisplayName } from "@/modules/portfolios/utils/asset-display-name";
+import { COMPLETION, scheduleCompletion } from "@/scenario/completion";
 import { PortfolioTableRow } from "./portfolio-table-row";
 
 function PositionsSubTable({ portfolioId }: { portfolioId: string }) {
@@ -79,6 +80,12 @@ export function PortfolioExpandableRows({ portfolio, revealIndex, onOpen }: Port
   const [open, setOpen] = useState(false);
   const name = portfolio.portfolioName ?? "";
 
+  // Misión de Useberry (Test B): desplegar los activos también lleva a la pantalla de completitud.
+  useEffect(() => {
+    if (!open) return;
+    return scheduleCompletion(COMPLETION.EXPAND);
+  }, [open]);
+
   return (
     <>
       <PortfolioTableRow
@@ -103,8 +110,11 @@ export function PortfolioExpandableRows({ portfolio, revealIndex, onOpen }: Port
       />
       {open ? (
         <tr>
-          <td colSpan={5} className="px-0 pb-2">
-            <PositionsSubTable portfolioId={portfolio.id} />
+          <td colSpan={5} className="px-0 pb-3">
+            {/* Misma forma que Card (rounded-2xl, padding compact) pero con fondo secundario y sin borde. */}
+            <div className="rounded-2xl bg-background-secondary p-4">
+              <PositionsSubTable portfolioId={portfolio.id} />
+            </div>
           </td>
         </tr>
       ) : null}

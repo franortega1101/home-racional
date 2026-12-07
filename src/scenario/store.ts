@@ -26,8 +26,24 @@ export const PROTOTIPO_TITLE: Record<Prototipo, string> = {
   "test-b": "Home - Test B",
 };
 
+// Nombre de cada pantalla (título de la pestaña): Useberry reconstruye el flujo del usuario con estos nombres.
+const DETAIL_TITLE: Record<string, string> = {
+  "portafolio-vivienda": "Detalle de portafolio - Vivienda",
+  "portafolio-retiro": "Detalle de portafolio - Retiro",
+  "portafolio-emergencia": "Detalle de portafolio - Fondo de emergencia",
+};
+
+export const MENU_TITLE = "Menú de prototipos";
+
+export function pageTitle(state: { prototipo: Prototipo | null; portafolio: string | null }): string {
+  if (state.prototipo === null) return MENU_TITLE;
+  if (state.portafolio) return DETAIL_TITLE[state.portafolio] ?? "Detalle de portafolio";
+  return PROTOTIPO_TITLE[state.prototipo];
+}
+
 export interface ScenarioState {
-  prototipo: Prototipo;
+  // null = pantalla de menú con los tres prototipos (primera pantalla).
+  prototipo: Prototipo | null;
   // Id del portafolio cuyo detalle se muestra; null = home.
   portafolio: string | null;
   load: Load;
@@ -49,7 +65,7 @@ export interface ScenarioState {
 }
 
 export const DEFAULT_SCENARIO: ScenarioState = {
-  prototipo: PROTOTIPO.CONTROL,
+  prototipo: null,
   portafolio: null,
   load: LOAD.READY,
   order: HOME_PRODUCT_ORDER.BY_AMOUNT,
@@ -91,7 +107,7 @@ function readHash(): ScenarioState {
   if (typeof window === "undefined") return DEFAULT_SCENARIO;
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const state: ScenarioState = { ...DEFAULT_SCENARIO };
-  state.prototipo = pick(params.get("prototipo"), PROTOTIPO) ?? state.prototipo;
+  state.prototipo = pick(params.get("prototipo"), PROTOTIPO) ?? null;
   state.portafolio = params.get("portafolio") || null;
   state.load = pick(params.get("carga"), LOAD) ?? state.load;
   state.order = pick(params.get("orden"), HOME_PRODUCT_ORDER) ?? state.order;
@@ -110,21 +126,15 @@ function readHash(): ScenarioState {
 let pushNext = false;
 
 function writeHash(state: ScenarioState): void {
-  const params = new URLSearchParams({
-    prototipo: state.prototipo,
-    carga: state.load,
-    orden: state.order,
-    mercado: state.market,
-    depositos: state.pending,
-    alertTone: state.alertTone,
-  });
-  for (const key of BOOLEAN_KEYS) params.set(key, state[key] ? "1" : "0");
-  if (state.portafolio) params.set("portafolio", state.portafolio);
-  const url = `#${params.toString()}`;
+  // Solo lo que identifica la pantalla: prototipo y, en el detalle, el portafolio.
+  const params = new URLSearchParams();
+  if (state.prototipo) params.set("prototipo", state.prototipo);
+  if (state.prototipo && state.portafolio) params.set("portafolio", state.portafolio);
+  const url = params.size > 0 ? `#${params.toString()}` : window.location.pathname + window.location.search;
   if (pushNext) window.history.pushState(null, "", url);
   else window.history.replaceState(null, "", url);
   pushNext = false;
-  document.title = PROTOTIPO_TITLE[state.prototipo];
+  document.title = pageTitle(state);
 }
 
 export const scenarioStore = new Store<ScenarioState>(readHash());
@@ -132,7 +142,7 @@ export const scenarioStore = new Store<ScenarioState>(readHash());
 if (typeof window !== "undefined") {
   scenarioStore.subscribe(() => writeHash(scenarioStore.state));
   window.addEventListener("hashchange", () => scenarioStore.setState(() => readHash()));
-  document.title = PROTOTIPO_TITLE[scenarioStore.state.prototipo];
+  document.title = pageTitle(scenarioStore.state);
 }
 
 export function setScenario(update: (state: ScenarioState) => ScenarioState): void {
@@ -146,5 +156,12 @@ export function useScenario<T>(select: (state: ScenarioState) => T): T {
 export function goToPortfolio(portafolio: string | null): void {
   pushNext = true;
   scenarioStore.setState((state) => ({ ...state, portafolio }));
+  window.scrollTo(0, 0);
+}
+
+// Desde el menú: abre el home del prototipo elegido (el botón "atrás" vuelve al menú).
+export function goToPrototipo(prototipo: Prototipo): void {
+  pushNext = true;
+  scenarioStore.setState((state) => ({ ...state, prototipo, portafolio: null }));
   window.scrollTo(0, 0);
 }

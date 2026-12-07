@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon, IconButton, Layout, RacionalLogo, Sidebar, SidebarProvider, Text } from "@racional/ui";
 import { QueryBoundary } from "@/lib/query-boundary";
 import {
@@ -13,7 +13,8 @@ import { HomeError } from "@/modules/home/components/home-error";
 import { HomeSkeleton } from "@/modules/home/components/home-skeleton";
 import { InvestedHome } from "@/modules/home/states/invested/invested-home";
 import { PortfolioDetailView } from "@/modules/portfolios/detail/portfolio-detail-view";
-import { FloatingMenu } from "@/scenario/floating-menu";
+import { COMPLETION, scheduleCompletion } from "@/scenario/completion";
+import { PrototypeMenu } from "@/scenario/prototype-menu";
 import { goToPortfolio, useScenario } from "@/scenario/store";
 
 // Ítems de navegación de racional web: modules/navigation/constants/nav-items.ts
@@ -110,12 +111,26 @@ function AppSidebar() {
 export function App() {
   const state = useScenario((s) => s);
 
+  // Home con el sidebar extendido; en el detalle de un portafolio queda colapsado (solo íconos).
+  const [sidebarOpen, setSidebarOpen] = useState(state.portafolio === null);
+  useEffect(() => {
+    setSidebarOpen(state.portafolio === null);
+  }, [state.portafolio]);
+
+  // Misión: abrir el detalle de un portafolio → pantalla de completitud tras unos segundos.
+  useEffect(() => {
+    if (state.portafolio === null) return;
+    return scheduleCompletion(COMPLETION.DETAIL);
+  }, [state.portafolio]);
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark", state.dark);
   }, [state.dark]);
 
+  if (state.prototipo === null) return <PrototypeMenu />;
+
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <Layout>
         <Layout.Header>
           <AppHeader />
@@ -133,7 +148,6 @@ export function App() {
           )}
         </Layout.Body>
       </Layout>
-      <FloatingMenu />
     </SidebarProvider>
   );
 }

@@ -6,31 +6,17 @@ partir de ahí con propuestas de rediseño.
 
 Los componentes, estilos, fuentes y textos están copiados de `racional/web`
 (`apps/frontend/src/modules/home/states/invested/invested-home.tsx`, sus dependencias y `packages/ui`).
-Lo único nuevo es la capa de datos simulados y el menú flotante de controles.
+Lo único nuevo es la capa de datos simulados y el menú de prototipos.
 
-## Escenarios
+## Flujo (para Useberry)
 
-Abre el menú hamburguesa flotante (puedes arrastrarlo) y combina:
+Un solo archivo con tres prototipos. La primera pantalla es un menú con «Home - Control», «Home - Test A» y «Home - Test B»; no hay menú flotante después. Cada opción abre el home del prototipo (`#prototipo=control|test-a|test-b`).
 
-| Control | Opciones |
-|---|---|
-| Carga | Listo · Cargando (`HomeSkeleton`) · Error (`HomeError`) |
-| Orden de productos | `HOME_PRODUCT_ORDER`: por monto (Portafolios primero, porque suman más en CLP) · Stocks primero · Portafolios primero |
-| Mercado | Abierto · Cerrado (etiqueta de última actualización) |
-| Depósitos por distribuir | Ninguno · Uno · Varios (`DepositBanner`) |
-| Banners `home` | `alert` (con tono info/success/warning/error), `alert · stocks-boost`, `campaign`, `pro_cta` (dinero en tránsito), `pro_checkbox` |
-| Banner `home_promo` | `pro_cta` de la campaña Pro Portafolios (`PromoBanners`) |
-| Error de retiro | `WithdrawalErrorBanner` |
-| Favoritos | con 4 favoritos / sin favoritos (estado vacío real) |
-| Modo oculto | montos con •••• (también con el ojo del header) |
-| Tema oscuro | clase `.dark` de racional web |
+Cada pantalla tiene un nombre distintivo (título de la pestaña): «Menú de prototipos», «Home - Control/Test A/Test B», «Detalle de portafolio - Vivienda/Retiro/Fondo de emergencia» y «Completado».
 
-Si la carga no está en «Listo», el resto de las opciones queda deshabilitado con un aviso.
-La combinación queda en la URL (`#carga=…&orden=…`), así que se puede copiar y compartir el link.
+Misiones: al abrir el detalle de un portafolio (los tres prototipos) pasan 2 s y se redirige a `completado.html`, el mismo link para todos. En Test B, desplegar los activos redirige a 1 s, sin pasar por el detalle. `completado.html` tiene un botón «Volver» casi invisible abajo a la derecha, solo para quien arma el test.
 
 ## Prototipos (Control / Test A / Test B)
-
-Selector «Prototipo» al inicio del menú flotante; queda en la URL (`#prototipo=test-a`) y en el título de la pestaña.
 
 | Prototipo | Sección de portafolios del home |
 |---|---|
@@ -38,7 +24,7 @@ Selector «Prototipo» al inicio del menú flotante; queda en la URL (`#prototip
 | Test A | Cards (wireframe baja fidelidad): `PortfolioAvatar`, nombre, «N activos», monto, «+CLP X · +Y %» y sparkline. «N activos» es copy del wireframe, **no existe en el código** [provisional]; N sale de la composición real. |
 | Test B | Igual al control, con chevron por fila que despliega los activos del portafolio con sus logos (columnas de `POSITIONS_TABLE_COPY`: «Nombre y Ticker», «Distribución», «Valor inversión»). El chevron solo expande; el resto de la fila va al detalle. |
 
-Los tres llevan al mismo detalle real del portafolio (`PortfolioDetailView`), simulado por portafolio (Vivienda, Retiro, Fondo de emergencia). En el detalle solo aplican modo oculto y tema oscuro; lo demás queda deshabilitado con hint. Volver: botón «atrás» del navegador o «Inicio» del sidebar. Los tips del detalle son placeholder `[no verificado]`; los hooks no alcanzables (detalle de movimiento, cancelar orden, traspaso) son stubs.
+Los tres llevan al mismo detalle real del portafolio (`PortfolioDetailView`), simulado por portafolio. En el detalle el sidebar queda colapsado. Volver: botón «atrás» del navegador o «Inicio» del sidebar. Los tips del detalle son placeholder `[no verificado]`; los hooks no alcanzables (detalle de movimiento, cancelar orden, traspaso) son stubs. El home usa el escenario por defecto (listo, mercado abierto, sin banners).
 
 ## Correr local
 
@@ -92,6 +78,6 @@ src/
   api/         tipos y constantes de packages/api + hooks simulados (mock-hooks.ts)
   shims/       reemplazos mínimos de router, react-query, react-start, Firebase, PostHog y webauthn
   static/      imágenes de apps/frontend/public importadas por los módulos
-  scenario/    store del escenario, datos de prueba y menú flotante
+  scenario/    store del escenario, datos de prueba y menú de prototipos
   app.tsx      marco de la app (header + sidebar) y home
 ```
