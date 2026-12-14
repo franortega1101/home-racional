@@ -1,6 +1,7 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { HOME_PRODUCT_ORDER, type HomeProductOrder } from "@racional/api/user";
+import { pagePath } from "./completion";
 
 // Estado de carga del home: HomeView envuelve todo en un QueryBoundary con HomeSkeleton y HomeError.
 export const LOAD = { READY: "listo", LOADING: "cargando", ERROR: "error" } as const;
@@ -161,5 +162,5 @@ export function goToPortfolio(portafolio: string | null): void {
 
 // Desde el menú: cambio de página real a la versión elegida.
 export function goToPrototipo(prototipo: Prototipo): void {
-  window.location.assign(new URL(`${prototipo}/`, window.location.href).toString());
+  window.location.assign(new URL(pagePath(`${prototipo}/`), window.location.href).toString());
 }

@@ -2,6 +2,11 @@
 // pantalla final de la versión (`<versión>/listo/`). Useberry no reconoce como término un link con `#`.
 
 // Solo el Portafolio objetivo de la misión completa la tarea. Abrir o desplegar otro no redirige.
+// Abierto como archivo (file://) el navegador no resuelve `carpeta/` a su index.html: hay que nombrarlo.
+export function pagePath(folder: string): string {
+  return window.location.protocol === "file:" ? `${folder}index.html` : folder;
+}
+
 export const TARGET_PORTFOLIO_ID = "portafolio-retiro";
 
 export const COMPLETION = {
@@ -13,7 +18,7 @@ type Completion = (typeof COMPLETION)[keyof typeof COMPLETION];
 
 export function scheduleCompletion({ delayMs }: Completion): () => void {
   const timer = window.setTimeout(() => {
-    window.location.assign(new URL("listo/", window.location.href.split("#")[0]).toString());
+    window.location.assign(new URL(pagePath("listo/"), window.location.href.split("#")[0]).toString());
   }, delayMs);
   return () => window.clearTimeout(timer);
 }

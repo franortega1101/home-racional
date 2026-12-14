@@ -54,9 +54,14 @@ function AppHeader() {
           <div className="-ml-1 mr-1 flex">
             <Sidebar.Trigger />
           </div>
-          <span className="inline-flex h-4 items-center text-content-primary lg:h-5">
+          <button
+            type="button"
+            aria-label="Ir al inicio"
+            onClick={() => goToPortfolio(null)}
+            className="inline-flex h-4 cursor-pointer items-center text-content-primary lg:h-5"
+          >
             <RacionalLogo />
-          </span>
+          </button>
         </div>
         <div className="h-9 w-full max-w-md rounded-full bg-background-secondary max-lg:hidden" aria-hidden />
       </div>

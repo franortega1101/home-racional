@@ -9,7 +9,8 @@ type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   children?: ReactNode;
 };
 
-export function Link({ to: _to, params: _params, search: _search, onClick, ...rest }: LinkProps) {
+// Igual que useNavigate: solo /home y /portfolios/$portfolioId navegan (botón atrás y lista del panel).
+export function Link({ to, params, search: _search, onClick, ...rest }: LinkProps) {
   return (
     <a
       href="#"
@@ -17,6 +18,8 @@ export function Link({ to: _to, params: _params, search: _search, onClick, ...re
       onClick={(event) => {
         event.preventDefault();
         onClick?.(event);
+        if (to === "/home") goToPortfolio(null);
+        else if (to === "/portfolios/$portfolioId") goToPortfolio(params?.portfolioId ?? null);
       }}
     />
   );
