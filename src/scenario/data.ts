@@ -92,7 +92,7 @@ interface PortfolioSeed {
 }
 
 const PORTFOLIOS: PortfolioSeed[] = [
-  { id: "portafolio-vivienda", portfolioName: "Vivienda", investmentObjective: "new_home", total: 4_812_340, input: 4_350_000, dayPercent: 0.31, goalProgress: 48 },
+  { id: "portafolio-vivienda", portfolioName: "Vivienda", investmentObjective: "new_home", total: 4_812_340, input: 4_000_000, dayPercent: 0.31, goalProgress: 48 },
   { id: "portafolio-retiro", portfolioName: "Retiro", investmentObjective: "retirement", total: 2_163_905, input: 1_900_000, dayPercent: 0.44 },
   { id: "portafolio-emergencia", portfolioName: "Fondo de emergencia", investmentObjective: "emergency", total: 905_120, input: 880_000, dayPercent: 0.05, goalProgress: 91 },
 ];
