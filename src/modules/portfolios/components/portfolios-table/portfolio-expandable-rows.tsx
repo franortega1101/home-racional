@@ -13,7 +13,7 @@ import { CASH_ASSET_ID } from "@/modules/portfolios/constants/portfolios";
 import { POSITIONS_TABLE_COPY } from "@/modules/portfolios/detail/constants/portfolio-detail";
 import { positionsTableRowsFor } from "@/modules/portfolios/detail/utils/positions-table";
 import { assetDisplayName } from "@/modules/portfolios/utils/asset-display-name";
-import { COMPLETION, scheduleCompletion } from "@/scenario/completion";
+import { COMPLETION, scheduleCompletion, TARGET_PORTFOLIO_ID } from "@/scenario/completion";
 import { PortfolioTableRow } from "./portfolio-table-row";
 
 function PositionsSubTable({ portfolioId }: { portfolioId: string }) {
@@ -80,11 +80,11 @@ export function PortfolioExpandableRows({ portfolio, revealIndex, onOpen }: Port
   const [open, setOpen] = useState(false);
   const name = portfolio.portfolioName ?? "";
 
-  // Misión de Useberry (Test B): desplegar los activos también lleva a la pantalla de completitud.
+  // Misión de Useberry (Test B): desplegar los activos de Retiro también lleva a la pantalla de completitud.
   useEffect(() => {
-    if (!open) return;
+    if (!open || portfolio.id !== TARGET_PORTFOLIO_ID) return;
     return scheduleCompletion(COMPLETION.EXPAND);
-  }, [open]);
+  }, [open, portfolio.id]);
 
   return (
     <>

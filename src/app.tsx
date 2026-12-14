@@ -13,7 +13,7 @@ import { HomeError } from "@/modules/home/components/home-error";
 import { HomeSkeleton } from "@/modules/home/components/home-skeleton";
 import { InvestedHome } from "@/modules/home/states/invested/invested-home";
 import { PortfolioDetailView } from "@/modules/portfolios/detail/portfolio-detail-view";
-import { COMPLETION, scheduleCompletion } from "@/scenario/completion";
+import { COMPLETION, scheduleCompletion, TARGET_PORTFOLIO_ID } from "@/scenario/completion";
 import { PrototypeMenu } from "@/scenario/prototype-menu";
 import { goToPortfolio, useScenario } from "@/scenario/store";
 
@@ -117,9 +117,9 @@ export function App() {
     setSidebarOpen(state.portafolio === null);
   }, [state.portafolio]);
 
-  // Misión: abrir el detalle de un portafolio → pantalla de completitud tras unos segundos.
+  // Misión: abrir el detalle del portafolio Retiro → pantalla de completitud tras unos segundos.
   useEffect(() => {
-    if (state.portafolio === null) return;
+    if (state.portafolio !== TARGET_PORTFOLIO_ID) return;
     return scheduleCompletion(COMPLETION.DETAIL);
   }, [state.portafolio]);
 
